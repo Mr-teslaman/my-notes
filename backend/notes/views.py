@@ -1,15 +1,23 @@
 from django.contrib.auth import authenticate
 from django.contrib.auth.models import User
-from django.db.models import Count
+from django.db.models import Q
 
-from rest_framework import status
+from rest_framework import status, viewsets
 from rest_framework.authtoken.models import Token
-from rest_framework.decorators import api_view, permission_classes
+from rest_framework.decorators import api_view, permission_classes, action
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from .serializers import RegisterSerializer, UserSerializer
+from .models import (
+    Note, Category, EducationLevel, Subject, Topic, StudyNote,
+    Bookmark, ReadingProgress,
+)
+from .serializers import (
+    RegisterSerializer, UserSerializer, NoteSerializer, CategorySerializer,
+    EducationLevelSerializer, SubjectSerializer, TopicSerializer,
+    StudyNoteSerializer, BookmarkSerializer, ReadingProgressSerializer,
+)
 
 
 class HealthCheckView(APIView):
@@ -38,9 +46,10 @@ class LoginView(APIView):
     permission_classes = [AllowAny]
 
     def post(self, request):
-        username = request.data.get("username")
-        password = request.data.get("password")
-        user = authenticate(username=username, password=password)
+        user = authenticate(
+            username=request.data.get("username"),
+            password=request.data.get("password"),
+        )
         if not user:
             return Response(
                 {"detail": "Invalid credentials"},
@@ -55,7 +64,7 @@ class LogoutView(APIView):
 
     def post(self, request):
         request.user.auth_token.delete()
-        return Response({"detail": "Logged out"}, status=status.HTTP_200_OK)
+        return Response({"detail": "Logged out"})
 
 
 class MeView(APIView):
@@ -68,4 +77,139 @@ class MeView(APIView):
 @api_view(["GET"])
 @permission_classes([IsAuthenticated])
 def notes_stats(request):
-    return Response({"total": 0, "pinned": 0, "favourites": 0, "archived": 0})
+    qs = Note.objects.filter(user=request.user, is_trashed=False)
+    return Response({
+        "total": qs.count(),
+        "pinned": qs.filter(is_pinned=True).count(),
+        "favourites": qs.filter(is_favourite=True).count(),
+        "archived": qs.filter(is_archived=True).count(),
+    })
+
+
+class NoteViewSet(viewsets.ModelViewSet):
+    serializer_class = NoteSerializer
+    permission_classes = [IsAuthenticated]
+
+    def get_queryset(self):
+        qs = Note.objects.filter(user=self.request.user)
+        p = self.request.query_params
+        if p.get("trash") == "true":
+            qs = qs.filter(is_trashed=True)
+        else:
+            qs = qs.filter(is_trashed=False)
+        if p.get("archived") == "true":
+            qs = qs.filter(is_archived=True)
+        if p.get("pinned") == "true":
+            qs = qs.filter(is_pinned=True)
+        if p.get("favourite") == "true":
+            qs = qs.filter(is_favourite=True)
+        if p.get("category"):
+            qs = qs.filter(category_id=p.get("category"))
+        if p.get("q"):
+            qs = qs.filter(Q(title__icontains=p["q"]) | Q(content__icontains=p["q"]))
+        return qs
+
+    def perform_create(self, serializer):
+        serializer.save(user=self.request.user)
+
+    @action(detail=True, methods=["post"])
+    def toggle_pin(self, request, pk=None):
+        note = self.get_object()
+        note.is_pinned = not note.is_pinned
+        note.save()
+        return Response(NoteSerializer(note).data)
+
+    @action(detail=True, methods=["post"])
+    def toggle_favourite(self, request, pk=None):
+        note = self.get_object()
+        note.is_favourite = not note.is_favourite
+        note.save()
+        return Response(NoteSerializer(note).data)
+
+    @action(detail=True, methods=["post"])
+    def toggle_archive(self, request, pk=None):
+        note = self.get_object()
+        note.is_archived = not note.is_archived
+        note.save()
+        return Response(NoteSerializer(note).data)
+
+    @action(detail=True, methods=["post"])
+    def toggle_trash(self, request, pk=None):
+        note = self.get_object()
+        note.is_trashed = not note.is_trashed
+        note.save()
+        return Response(NoteSerializer(note).data)
+
+
+class CategoryViewSet(viewsets.ModelViewSet):
+    serializer_class = CategorySerializer
+    permission_classes = [IsAuthenticated]
+
+    def get_queryset(self):
+        return Category.objects.filter(user=self.request.user)
+
+    def perform_create(self, serializer):
+        serializer.save(user=self.request.user)
+
+
+class EducationLevelViewSet(viewsets.ReadOnlyModelViewSet):
+    serializer_class = EducationLevelSerializer
+    permission_classes = [IsAuthenticated]
+    queryset = EducationLevel.objects.all()
+
+
+class SubjectViewSet(viewsets.ReadOnlyModelViewSet):
+    serializer_class = SubjectSerializer
+    permission_classes = [IsAuthenticated]
+    queryset = Subject.objects.all().prefetch_related("levels")
+
+
+class TopicViewSet(viewsets.ReadOnlyModelViewSet):
+    serializer_class = TopicSerializer
+    permission_classes = [IsAuthenticated]
+    queryset = Topic.objects.all()
+
+    def get_queryset(self):
+        qs = super().get_queryset()
+        subject_id = self.request.query_params.get("subject")
+        if subject_id:
+            qs = qs.filter(subject_id=subject_id)
+        return qs
+
+
+class StudyNoteViewSet(viewsets.ReadOnlyModelViewSet):
+    serializer_class = StudyNoteSerializer
+    permission_classes = [IsAuthenticated]
+    queryset = StudyNote.objects.filter(is_published=True).select_related("topic")
+
+    def get_queryset(self):
+        qs = super().get_queryset()
+        topic_id = self.request.query_params.get("topic")
+        q = self.request.query_params.get("q")
+        if topic_id:
+            qs = qs.filter(topic_id=topic_id)
+        if q:
+            qs = qs.filter(Q(title__icontains=q) | Q(content__icontains=q))
+        return qs
+
+
+class BookmarkViewSet(viewsets.ModelViewSet):
+    serializer_class = BookmarkSerializer
+    permission_classes = [IsAuthenticated]
+
+    def get_queryset(self):
+        return Bookmark.objects.filter(user=self.request.user)
+
+    def perform_create(self, serializer):
+        serializer.save(user=self.request.user)
+
+
+class ReadingProgressViewSet(viewsets.ModelViewSet):
+    serializer_class = ReadingProgressSerializer
+    permission_classes = [IsAuthenticated]
+
+    def get_queryset(self):
+        return ReadingProgress.objects.filter(user=self.request.user)
+
+    def perform_create(self, serializer):
+        serializer.save(user=self.request.user)

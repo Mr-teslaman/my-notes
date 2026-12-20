@@ -1,18 +1,28 @@
-from django.urls import path
+from django.urls import path, include
+from rest_framework.routers import DefaultRouter
 from .views import (
-    HealthCheckView,
-    RegisterView,
-    LoginView,
-    LogoutView,
-    MeView,
-    notes_stats,
+    HealthCheckView, RegisterView, LoginView, LogoutView, MeView,
+    notes_stats, NoteViewSet, CategoryViewSet,
+    EducationLevelViewSet, SubjectViewSet, TopicViewSet, StudyNoteViewSet,
+    BookmarkViewSet, ReadingProgressViewSet,
 )
 
+router = DefaultRouter()
+router.register(r"notes", NoteViewSet, basename="notes")
+router.register(r"categories", CategoryViewSet, basename="categories")
+router.register(r"levels", EducationLevelViewSet, basename="levels")
+router.register(r"subjects", SubjectViewSet, basename="subjects")
+router.register(r"topics", TopicViewSet, basename="topics")
+router.register(r"study-notes", StudyNoteViewSet, basename="study-notes")
+router.register(r"bookmarks", BookmarkViewSet, basename="bookmarks")
+router.register(r"progress", ReadingProgressViewSet, basename="progress")
+
 urlpatterns = [
-    path("health/", HealthCheckView.as_view(), name="health"),
-    path("auth/register/", RegisterView.as_view(), name="register"),
-    path("auth/login/", LoginView.as_view(), name="login"),
-    path("auth/logout/", LogoutView.as_view(), name="logout"),
-    path("auth/me/", MeView.as_view(), name="me"),
-    path("notes/stats/", notes_stats, name="notes-stats"),
+    path("health/", HealthCheckView.as_view()),
+    path("auth/register/", RegisterView.as_view()),
+    path("auth/login/", LoginView.as_view()),
+    path("auth/logout/", LogoutView.as_view()),
+    path("auth/me/", MeView.as_view()),
+    path("notes/stats/", notes_stats),
+    path("", include(router.urls)),
 ]

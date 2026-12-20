@@ -12,7 +12,7 @@ import NoteCard from "../components/NoteCard";
 import { colors, radius, spacing } from "../theme";
 
 export default function HomeScreen() {
-  const { user, logout } = useAuth();
+  const { user } = useAuth();
   const navigation: any = useNavigation();
   const [stats, setStats] = useState({ total: 0, pinned: 0, favourites: 0, archived: 0 });
   const [notes, setNotes] = useState<Note[]>([]);
@@ -23,10 +23,10 @@ export default function HomeScreen() {
   const load = useCallback(async () => {
     try {
       const [s, n] = await Promise.all([fetchStats(), fetchNotes({ limit: 5 })]);
-      setStats(s);
-      setNotes(n);
+      setStats(s || { total: 0, pinned: 0, favourites: 0, archived: 0 });
+      setNotes(Array.isArray(n) ? n : []);
     } catch (e: any) {
-      // No notes endpoint yet — silently default
+      console.log("Dashboard load error:", e?.message);
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -45,12 +45,14 @@ export default function HomeScreen() {
         keyboardShouldPersistTaps="handled"
       >
         <View style={s.header}>
-          <TouchableOpacity onPress={() => (navigation as any).openDrawer()}>
+          <TouchableOpacity onPress={() => navigation.openDrawer?.()}>
             <Text style={s.menuBtn}>☰</Text>
           </TouchableOpacity>
           <Text style={s.logo}>📝 My Notes</Text>
           <TouchableOpacity onPress={() => navigation.navigate("Profile")}>
-            <View style={s.avatar}><Text style={s.avatarText}>{user?.username?.[0]?.toUpperCase()}</Text></View>
+            <View style={s.avatar}>
+              <Text style={s.avatarText}>{user?.username?.[0]?.toUpperCase() || "?"}</Text>
+            </View>
           </TouchableOpacity>
         </View>
 
@@ -81,18 +83,20 @@ export default function HomeScreen() {
             <Text style={s.section}>Recent Notes</Text>
             {notes.length === 0 ? (
               <Text style={s.empty}>No notes yet. Tap + to create your first note.</Text>
-            ) : notes.map((n) => <NoteCard key={n.id} note={n} />)}
+            ) : (
+              notes.map((n) => <NoteCard key={n.id} note={n} />)
+            )}
           </>
         )}
-
-        <TouchableOpacity
-          style={s.fab}
-          onPress={() => navigation.navigate("NoteEditor")}
-          activeOpacity={0.85}
-        >
-          <Text style={s.fabText}>＋</Text>
-        </TouchableOpacity>
       </ScrollView>
+
+      <TouchableOpacity
+        style={s.fab}
+        onPress={() => navigation.navigate("NoteEditor")}
+        activeOpacity={0.85}
+      >
+        <Text style={s.fabText}>＋</Text>
+      </TouchableOpacity>
     </SafeAreaView>
   );
 }

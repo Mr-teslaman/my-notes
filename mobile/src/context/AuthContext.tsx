@@ -32,15 +32,28 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     })();
   }, []);
 
+  const persistToken = async (token: any) => {
+    if (!token || typeof token !== "string") {
+      throw new Error("Server did not return a valid token");
+    }
+    await AsyncStorage.setItem("token", token);
+  };
+
   const login = async (username: string, password: string) => {
     const res = await api.post("/auth/login/", { username, password });
-    await AsyncStorage.setItem("token", res.data.token);
+    if (!res.data?.token || !res.data?.user) {
+      throw { response: { data: "Invalid server response" } };
+    }
+    await persistToken(res.data.token);
     setUser(res.data.user);
   };
 
   const register = async (username: string, email: string, password: string) => {
     const res = await api.post("/auth/register/", { username, email, password });
-    await AsyncStorage.setItem("token", res.data.token);
+    if (!res.data?.token || !res.data?.user) {
+      throw { response: { data: "Invalid server response" } };
+    }
+    await persistToken(res.data.token);
     setUser(res.data.user);
   };
 
