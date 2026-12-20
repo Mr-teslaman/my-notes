@@ -13,7 +13,11 @@ export default function LoginScreen({ navigation }: any) {
     try {
       await login(username.trim(), password);
     } catch (e: any) {
-      Alert.alert("Login failed", e?.response?.data?.detail || "Try again");
+      console.log("LOGIN ERROR:", e?.message, e?.response?.data);
+      Alert.alert(
+        "Login failed",
+        e?.response?.data?.detail ? JSON.stringify(e.response.data.detail) : e?.message || "Cannot reach server"
+      );
     } finally {
       setBusy(false);
     }

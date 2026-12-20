@@ -14,7 +14,11 @@ export default function RegisterScreen({ navigation }: any) {
     try {
       await register(username.trim(), email.trim(), password);
     } catch (e: any) {
-      Alert.alert("Registration failed", JSON.stringify(e?.response?.data || "Try again"));
+      console.log("REGISTER ERROR:", e?.message, e?.response?.data);
+      Alert.alert(
+        "Registration failed",
+        e?.response?.data ? JSON.stringify(e.response.data) : e?.message || "Cannot reach server"
+      );
     } finally {
       setBusy(false);
     }
