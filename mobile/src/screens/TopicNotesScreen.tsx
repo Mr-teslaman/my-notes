@@ -17,20 +17,15 @@ export default function TopicNotesScreen() {
   const [loading, setLoading] = useState(true);
 
   const load = useCallback(async () => {
-    try {
-      setNotes(await fetchStudyNotes({ topic: topic.id }));
-    } catch (e: any) {
-      console.log("Study notes error:", e?.message);
-    } finally {
-      setLoading(false);
-    }
+    try { setNotes(await fetchStudyNotes({ topic: topic.id })); }
+    catch (e: any) { console.log("Study notes error:", e?.message); }
+    finally { setLoading(false); }
   }, [topic?.id]);
 
   useFocusEffect(useCallback(() => { load(); }, [load]));
 
   return (
-    <SafeAreaView style={[s.safe, { backgroundColor: theme.background }]} edges={["top"]}>
-      <Text style={[s.header, { color: theme.primary }]}>{topic?.title}</Text>
+    <SafeAreaView style={[s.safe, { backgroundColor: theme.background }]} edges={["bottom"]}>
       {loading ? (
         <ActivityIndicator color={theme.primary} style={{ marginTop: 40 }} />
       ) : (
@@ -44,9 +39,7 @@ export default function TopicNotesScreen() {
               onPress={() => navigation.navigate("StudyNoteReader", { noteId: item.id })}
             >
               <Text style={[s.title, { color: theme.text }]}>{item.title}</Text>
-              <Text style={[s.preview, { color: theme.textMuted }]} numberOfLines={2}>
-                {item.introduction || item.content}
-              </Text>
+              <Text style={[s.preview, { color: theme.textMuted }]} numberOfLines={2}>{item.introduction || item.content}</Text>
             </TouchableOpacity>
           )}
           ListEmptyComponent={<Text style={[s.empty, { color: theme.textMuted }]}>No notes in this topic yet.</Text>}
@@ -58,8 +51,7 @@ export default function TopicNotesScreen() {
 
 const s = StyleSheet.create({
   safe: { flex: 1 },
-  header: { fontSize: 20, fontWeight: "700", padding: spacing.lg },
-  list: { paddingHorizontal: spacing.lg },
+  list: { paddingHorizontal: spacing.lg, paddingTop: spacing.lg },
   card: { padding: spacing.md, borderRadius: radius.md, borderWidth: 1, marginBottom: spacing.md },
   title: { fontSize: 16, fontWeight: "600" },
   preview: { fontSize: 13, marginTop: spacing.xs },

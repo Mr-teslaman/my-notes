@@ -11,7 +11,6 @@ import LoginScreen from "../screens/LoginScreen";
 import RegisterScreen from "../screens/RegisterScreen";
 import HomeScreen from "../screens/HomeScreen";
 import ProfileScreen from "../screens/ProfileScreen";
-import PlaceholderScreen from "../screens/PlaceholderScreen";
 import AllNotesScreen from "../screens/AllNotesScreen";
 import NoteEditorScreen from "../screens/NoteEditorScreen";
 import FilteredNotesScreen from "../screens/FilteredNotesScreen";
@@ -26,22 +25,59 @@ import { spacing } from "../theme";
 const Stack = createNativeStackNavigator();
 const Drawer = createDrawerNavigator();
 const Tab = createBottomTabNavigator();
+const StudyStack = createNativeStackNavigator();
+const NotesStack = createNativeStackNavigator();
+
+function StudyStackNavigator() {
+  const { theme } = useTheme();
+  return (
+    <StudyStack.Navigator
+      screenOptions={{
+        headerStyle: { backgroundColor: theme.primary },
+        headerTintColor: "#fff",
+        headerTitleStyle: { fontWeight: "700" },
+        headerBackTitle: "Back",
+      }}
+    >
+      <StudyStack.Screen name="StudyHome" component={StudyHomeScreen} options={{ title: "Study Notes" }} />
+      <StudyStack.Screen name="SubjectTopics" component={SubjectTopicsScreen} options={{ title: "Topics" }} />
+      <StudyStack.Screen name="TopicNotes" component={TopicNotesScreen} options={{ title: "Notes" }} />
+      <StudyStack.Screen name="StudyNoteReader" component={StudyNoteReaderScreen} options={{ title: "Read" }} />
+    </StudyStack.Navigator>
+  );
+}
+
+function NotesStackNavigator() {
+  const { theme } = useTheme();
+  return (
+    <NotesStack.Navigator
+      screenOptions={{
+        headerStyle: { backgroundColor: theme.primary },
+        headerTintColor: "#fff",
+        headerTitleStyle: { fontWeight: "700" },
+      }}
+    >
+      <NotesStack.Screen name="AllNotes" component={AllNotesScreen} options={{ title: "All Notes" }} />
+      <NotesStack.Screen name="NoteEditor" component={NoteEditorScreen} options={{ title: "Note" }} />
+    </NotesStack.Navigator>
+  );
+}
 
 function CustomDrawerContent({ navigation }: any) {
   const { user, logout } = useAuth();
   const { theme } = useTheme();
 
   const items = [
-    { label: "Dashboard", screen: "HomeTabs" },
-    { label: "All Notes", screen: "AllNotes" },
+    { label: "Dashboard", screen: "HomeTab" },
+    { label: "All Notes", screen: "NotesTab" },
     { label: "My Favourites", screen: "FavouritesTab" },
-    { label: "Pinned Notes", screen: "Pinned" },
-    { label: "Categories", screen: "Categories" },
-    { label: "Archived Notes", screen: "Archived" },
-    { label: "Trash", screen: "Trash" },
-    { label: "📚 Study Notes", screen: "StudyNotes" },
-    { label: "Settings", screen: "Settings" },
-    { label: "My Profile", screen: "Profile" },
+    { label: "Pinned Notes", screen: "PinnedTab" },
+    { label: "Categories", screen: "CategoriesTab" },
+    { label: "Archived Notes", screen: "ArchivedTab" },
+    { label: "Trash", screen: "TrashTab" },
+    { label: "📚 Study Notes", screen: "StudyTab" },
+    { label: "Settings", screen: "SettingsTab" },
+    { label: "My Profile", screen: "ProfileTab" },
   ];
 
   return (
@@ -50,20 +86,15 @@ function CustomDrawerContent({ navigation }: any) {
         <Text style={ds.username}>{user?.username}</Text>
         <Text style={ds.email}>{user?.email || "No email"}</Text>
       </View>
-
       {items.map((it) => (
         <TouchableOpacity
           key={it.label}
           style={ds.item}
-          onPress={() => {
-            navigation.navigate(it.screen);
-            navigation.closeDrawer();
-          }}
+          onPress={() => { navigation.navigate(it.screen); navigation.closeDrawer(); }}
         >
           <Text style={[ds.itemText, { color: theme.text }]}>{it.label}</Text>
         </TouchableOpacity>
       ))}
-
       <TouchableOpacity style={ds.logout} onPress={logout}>
         <Text style={[ds.logoutText, { color: theme.danger }]}>Log Out</Text>
       </TouchableOpacity>
@@ -71,9 +102,8 @@ function CustomDrawerContent({ navigation }: any) {
   );
 }
 
-function HomeTabs() {
+function MainTabs() {
   const { theme } = useTheme();
-
   return (
     <Tab.Navigator
       screenOptions={({ route }) => ({
@@ -82,19 +112,42 @@ function HomeTabs() {
         tabBarInactiveTintColor: theme.textMuted,
         tabBarStyle: { backgroundColor: theme.background, borderTopColor: theme.border },
         tabBarIcon: ({ focused }) => {
-          const map: any = { Home: "🏠", Notes: "📝", FavouritesTab: "❤️", Profile: "👤" };
-          return (
-            <Text style={{ fontSize: 18, opacity: focused ? 1 : 0.6 }}>
-              {map[route.name] || "•"}
-            </Text>
-          );
+          const map: any = {
+            HomeTab: "🏠",
+            NotesTab: "📝",
+            FavouritesTab: "❤️",
+            ProfileTab: "👤",
+            StudyTab: "📚",
+            PinnedTab: "📌",
+            CategoriesTab: "🗂️",
+            ArchivedTab: "📦",
+            TrashTab: "🗑️",
+            SettingsTab: "⚙️",
+          };
+          return <Text style={{ fontSize: 18, opacity: focused ? 1 : 0.5 }}>{map[route.name] || "•"}</Text>;
         },
       })}
     >
-      <Tab.Screen name="Home" component={HomeScreen} />
-      <Tab.Screen name="Notes" component={AllNotesScreen} />
-      <Tab.Screen name="FavouritesTab" component={() => <FilteredNotesScreen mode="favourite" />} options={{ title: "Favourites" }} />
-      <Tab.Screen name="Profile" component={ProfileScreen} />
+      <Tab.Screen name="HomeTab" component={HomeScreen} options={{ title: "Home" }} />
+      <Tab.Screen name="NotesTab" component={NotesStackNavigator} options={{ title: "Notes" }} />
+      <Tab.Screen name="FavouritesTab" options={{ title: "Favourites" }}>
+        {() => <FilteredNotesScreen mode="favourite" />}
+      </Tab.Screen>
+      <Tab.Screen name="ProfileTab" component={ProfileScreen} options={{ title: "Profile" }} />
+
+      {/* These tabs are reachable from drawer, but hidden from bottom bar */}
+      <Tab.Screen name="PinnedTab" options={{ tabBarButton: () => null, title: "Pinned" }}>
+        {() => <FilteredNotesScreen mode="pinned" />}
+      </Tab.Screen>
+      <Tab.Screen name="CategoriesTab" component={CategoriesScreen} options={{ tabBarButton: () => null, title: "Categories" }} />
+      <Tab.Screen name="ArchivedTab" options={{ tabBarButton: () => null, title: "Archived" }}>
+        {() => <FilteredNotesScreen mode="archived" />}
+      </Tab.Screen>
+      <Tab.Screen name="TrashTab" options={{ tabBarButton: () => null, title: "Trash" }}>
+        {() => <FilteredNotesScreen mode="trash" />}
+      </Tab.Screen>
+      <Tab.Screen name="StudyTab" component={StudyStackNavigator} options={{ tabBarButton: () => null, title: "Study Notes" }} />
+      <Tab.Screen name="SettingsTab" component={SettingsScreen} options={{ tabBarButton: () => null, title: "Settings" }} />
     </Tab.Navigator>
   );
 }
@@ -105,19 +158,7 @@ function AppDrawer() {
       drawerContent={(props) => <CustomDrawerContent {...props} />}
       screenOptions={{ headerShown: false }}
     >
-      <Drawer.Screen name="HomeTabs" component={HomeTabs} />
-      <Drawer.Screen name="AllNotes" component={AllNotesScreen} options={{ title: "All Notes" }} />
-      <Drawer.Screen name="FavouritesTab" component={() => <FilteredNotesScreen mode="favourite" />} options={{ title: "Favourites" }} />
-      <Drawer.Screen name="Pinned" component={() => <FilteredNotesScreen mode="pinned" />} options={{ title: "Pinned Notes" }} />
-      <Drawer.Screen name="Categories" component={CategoriesScreen} />
-      <Drawer.Screen name="Archived" component={() => <FilteredNotesScreen mode="archived" />} options={{ title: "Archived Notes" }} />
-      <Drawer.Screen name="Trash" component={() => <FilteredNotesScreen mode="trash" />} />
-      <Drawer.Screen name="StudyNotes" component={StudyHomeScreen} options={{ title: "Study Notes" }} />
-      <Drawer.Screen name="SubjectTopics" component={SubjectTopicsScreen} options={{ drawerItemStyle: { display: "none" }, title: "Topics" }} />
-      <Drawer.Screen name="TopicNotes" component={TopicNotesScreen} options={{ drawerItemStyle: { display: "none" }, title: "Notes" }} />
-      <Drawer.Screen name="StudyNoteReader" component={StudyNoteReaderScreen} options={{ drawerItemStyle: { display: "none" }, title: "Read" }} />
-      <Drawer.Screen name="Settings" component={SettingsScreen} />
-      <Drawer.Screen name="Profile" component={ProfileScreen} />
+      <Drawer.Screen name="MainTabs" component={MainTabs} />
     </Drawer.Navigator>
   );
 }
@@ -130,10 +171,7 @@ export default function AppNavigator() {
     <NavigationContainer>
       <Stack.Navigator screenOptions={{ headerShown: false }}>
         {user ? (
-          <>
-            <Stack.Screen name="AppDrawer" component={AppDrawer} />
-            <Stack.Screen name="NoteEditor" component={NoteEditorScreen} options={{ headerShown: true, title: "Note", presentation: "modal" }} />
-          </>
+          <Stack.Screen name="AppDrawer" component={AppDrawer} />
         ) : (
           <>
             <Stack.Screen name="Login" component={LoginScreen} />

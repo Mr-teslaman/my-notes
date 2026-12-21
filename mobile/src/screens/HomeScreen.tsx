@@ -1,18 +1,20 @@
 import React, { useCallback, useEffect, useState } from "react";
 import {
   View, Text, TextInput, ScrollView, StyleSheet, TouchableOpacity,
-  ActivityIndicator, RefreshControl, Alert,
+  ActivityIndicator, RefreshControl,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { useNavigation } from "@react-navigation/native";
+import { useNavigation, useFocusEffect } from "@react-navigation/native";
 import { useAuth } from "../context/AuthContext";
+import { useTheme } from "../context/ThemeContext";
 import { fetchNotes, fetchStats, Note } from "../api/notesApi";
 import StatCard from "../components/StatCard";
 import NoteCard from "../components/NoteCard";
-import { colors, radius, spacing } from "../theme";
+import { radius, spacing } from "../theme";
 
 export default function HomeScreen() {
   const { user } = useAuth();
+  const { theme } = useTheme();
   const navigation: any = useNavigation();
   const [stats, setStats] = useState({ total: 0, pinned: 0, favourites: 0, archived: 0 });
   const [notes, setNotes] = useState<Note[]>([]);
@@ -33,38 +35,39 @@ export default function HomeScreen() {
     }
   }, []);
 
-  useEffect(() => { load(); }, [load]);
+  useFocusEffect(useCallback(() => { load(); }, [load]));
 
   const onRefresh = () => { setRefreshing(true); load(); };
 
   return (
-    <SafeAreaView style={s.safe} edges={["top"]}>
+    <SafeAreaView style={[s.safe, { backgroundColor: theme.background }]} edges={["top"]}>
       <ScrollView
         contentContainerStyle={s.container}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={[theme.primary]} />}
         keyboardShouldPersistTaps="handled"
       >
         <View style={s.header}>
           <TouchableOpacity onPress={() => navigation.openDrawer?.()}>
-            <Text style={s.menuBtn}>☰</Text>
+            <Text style={[s.menuBtn, { color: theme.text }]}>☰</Text>
           </TouchableOpacity>
-          <Text style={s.logo}>📝 My Notes</Text>
-          <TouchableOpacity onPress={() => navigation.navigate("Profile")}>
-            <View style={s.avatar}>
+          <Text style={[s.logo, { color: theme.primary }]}>📝 My Notes</Text>
+          <TouchableOpacity onPress={() => navigation.navigate("ProfileTab")}>
+            <View style={[s.avatar, { backgroundColor: theme.primary }]}>
               <Text style={s.avatarText}>{user?.username?.[0]?.toUpperCase() || "?"}</Text>
             </View>
           </TouchableOpacity>
         </View>
 
-        <Text style={s.welcome}>Welcome back, {user?.username}!</Text>
-        <Text style={s.subtitle}>Here's your notes overview</Text>
+        <Text style={[s.welcome, { color: theme.text }]}>Welcome back, {user?.username}!</Text>
+        <Text style={[s.subtitle, { color: theme.textMuted }]}>Here's your notes overview</Text>
 
         <TextInput
-          style={s.search}
+          style={[s.search, { borderColor: theme.border, color: theme.text, backgroundColor: theme.surface }]}
           placeholder="Search notes..."
+          placeholderTextColor={theme.textMuted}
           value={search}
           onChangeText={setSearch}
-          onSubmitEditing={() => navigation.navigate("AllNotes", { q: search })}
+          onSubmitEditing={() => navigation.navigate("NotesTab", { screen: "AllNotes", params: { q: search } })}
         />
 
         <View style={s.statsRow}>
@@ -77,12 +80,12 @@ export default function HomeScreen() {
         </View>
 
         {loading ? (
-          <ActivityIndicator color={colors.primary} style={{ marginTop: spacing.xl }} />
+          <ActivityIndicator color={theme.primary} style={{ marginTop: spacing.xl }} />
         ) : (
           <>
-            <Text style={s.section}>Recent Notes</Text>
+            <Text style={[s.section, { color: theme.text }]}>Recent Notes</Text>
             {notes.length === 0 ? (
-              <Text style={s.empty}>No notes yet. Tap + to create your first note.</Text>
+              <Text style={[s.empty, { color: theme.textMuted }]}>No notes yet. Tap + to create your first note.</Text>
             ) : (
               notes.map((n) => <NoteCard key={n.id} note={n} />)
             )}
@@ -91,8 +94,8 @@ export default function HomeScreen() {
       </ScrollView>
 
       <TouchableOpacity
-        style={s.fab}
-        onPress={() => navigation.navigate("NoteEditor")}
+        style={[s.fab, { backgroundColor: theme.primary }]}
+        onPress={() => navigation.navigate("NotesTab", { screen: "NoteEditor" })}
         activeOpacity={0.85}
       >
         <Text style={s.fabText}>＋</Text>
@@ -102,19 +105,19 @@ export default function HomeScreen() {
 }
 
 const s = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: colors.background },
+  safe: { flex: 1 },
   container: { padding: spacing.lg, paddingBottom: 100 },
   header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: spacing.lg },
-  menuBtn: { fontSize: 24, color: colors.text },
-  logo: { fontSize: 18, fontWeight: "700", color: colors.primary },
-  avatar: { width: 36, height: 36, borderRadius: 18, backgroundColor: colors.primary, alignItems: "center", justifyContent: "center" },
+  menuBtn: { fontSize: 24 },
+  logo: { fontSize: 18, fontWeight: "700" },
+  avatar: { width: 36, height: 36, borderRadius: 18, alignItems: "center", justifyContent: "center" },
   avatarText: { color: "#fff", fontWeight: "700" },
-  welcome: { fontSize: 22, fontWeight: "700", color: colors.text },
-  subtitle: { fontSize: 14, color: colors.textMuted, marginBottom: spacing.lg },
-  search: { borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, padding: spacing.md, marginBottom: spacing.lg },
+  welcome: { fontSize: 22, fontWeight: "700" },
+  subtitle: { fontSize: 14, marginBottom: spacing.lg },
+  search: { borderWidth: 1, borderRadius: radius.md, padding: spacing.md, marginBottom: spacing.lg },
   statsRow: { flexDirection: "row", marginHorizontal: -spacing.xs, marginBottom: spacing.sm },
-  section: { fontSize: 16, fontWeight: "700", color: colors.text, marginTop: spacing.lg, marginBottom: spacing.sm },
-  empty: { color: colors.textMuted, textAlign: "center", marginTop: spacing.lg },
-  fab: { position: "absolute", right: spacing.lg, bottom: spacing.xl, width: 56, height: 56, borderRadius: 28, backgroundColor: colors.primary, alignItems: "center", justifyContent: "center", elevation: 4 },
+  section: { fontSize: 16, fontWeight: "700", marginTop: spacing.lg, marginBottom: spacing.sm },
+  empty: { textAlign: "center", marginTop: spacing.lg },
+  fab: { position: "absolute", right: spacing.lg, bottom: spacing.xl, width: 56, height: 56, borderRadius: 28, alignItems: "center", justifyContent: "center", elevation: 4 },
   fabText: { color: "#fff", fontSize: 28, fontWeight: "700", lineHeight: 32 },
 });

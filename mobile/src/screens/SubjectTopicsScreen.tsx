@@ -17,22 +17,15 @@ export default function SubjectTopicsScreen() {
   const [loading, setLoading] = useState(true);
 
   const load = useCallback(async () => {
-    try {
-      setTopics(await fetchTopics(subject.id));
-    } catch (e: any) {
-      console.log("Topics error:", e?.message);
-    } finally {
-      setLoading(false);
-    }
+    try { setTopics(await fetchTopics(subject.id)); }
+    catch (e: any) { console.log("Topics error:", e?.message); }
+    finally { setLoading(false); }
   }, [subject?.id]);
 
   useFocusEffect(useCallback(() => { load(); }, [load]));
 
   return (
-    <SafeAreaView style={[s.safe, { backgroundColor: theme.background }]} edges={["top"]}>
-      <Text style={[s.header, { color: theme.primary }]}>
-        {subject?.icon || "📘"} {subject?.name}
-      </Text>
+    <SafeAreaView style={[s.safe, { backgroundColor: theme.background }]} edges={["bottom"]}>
       {loading ? (
         <ActivityIndicator color={theme.primary} style={{ marginTop: 40 }} />
       ) : (
@@ -58,12 +51,8 @@ export default function SubjectTopicsScreen() {
 
 const s = StyleSheet.create({
   safe: { flex: 1 },
-  header: { fontSize: 20, fontWeight: "700", padding: spacing.lg },
-  list: { paddingHorizontal: spacing.lg },
-  item: {
-    flexDirection: "row", justifyContent: "space-between", alignItems: "center",
-    padding: spacing.md, borderRadius: radius.md, borderWidth: 1, marginBottom: spacing.sm,
-  },
+  list: { paddingHorizontal: spacing.lg, paddingTop: spacing.lg },
+  item: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", padding: spacing.md, borderRadius: radius.md, borderWidth: 1, marginBottom: spacing.sm },
   itemText: { fontSize: 15 },
   empty: { textAlign: "center", marginTop: 40 },
 });

@@ -6,25 +6,21 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useNavigation, useFocusEffect } from "@react-navigation/native";
 import { fetchSubjects, Subject } from "../api/studyApi";
-import { colors, radius, spacing } from "../theme";
+import { useTheme } from "../context/ThemeContext";
+import { radius, spacing } from "../theme";
 
 export default function StudyHomeScreen() {
   const navigation: any = useNavigation();
+  const { theme } = useTheme();
   const [subjects, setSubjects] = useState<Subject[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [search, setSearch] = useState("");
 
   const load = useCallback(async () => {
-    try {
-      const data = await fetchSubjects();
-      setSubjects(data);
-    } catch (e: any) {
-      console.log("Subjects error:", e?.message);
-    } finally {
-      setLoading(false);
-      setRefreshing(false);
-    }
+    try { setSubjects(await fetchSubjects()); }
+    catch (e: any) { console.log("Subjects error:", e?.message); }
+    finally { setLoading(false); setRefreshing(false); }
   }, []);
 
   useFocusEffect(useCallback(() => { load(); }, [load]));
@@ -34,16 +30,16 @@ export default function StudyHomeScreen() {
   );
 
   return (
-    <SafeAreaView style={s.safe} edges={["top"]}>
-      <Text style={s.header}>📚 Study Notes</Text>
+    <SafeAreaView style={[s.safe, { backgroundColor: theme.background }]} edges={["bottom"]}>
       <TextInput
-        style={s.search}
+        style={[s.search, { borderColor: theme.border, color: theme.text, backgroundColor: theme.surface }]}
         placeholder="Search subjects..."
+        placeholderTextColor={theme.textMuted}
         value={search}
         onChangeText={setSearch}
       />
       {loading ? (
-        <ActivityIndicator color={colors.primary} style={{ marginTop: 40 }} />
+        <ActivityIndicator color={theme.primary} style={{ marginTop: 40 }} />
       ) : (
         <FlatList
           data={filtered}
@@ -51,19 +47,17 @@ export default function StudyHomeScreen() {
           numColumns={2}
           columnWrapperStyle={{ gap: spacing.md }}
           contentContainerStyle={s.list}
-          refreshControl={
-            <RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); load(); }} />
-          }
+          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); load(); }} colors={[theme.primary]} />}
           renderItem={({ item }) => (
             <TouchableOpacity
-              style={s.card}
+              style={[s.card, { backgroundColor: theme.card, borderColor: theme.border }]}
               onPress={() => navigation.navigate("SubjectTopics", { subject: item })}
             >
               <Text style={s.icon}>{item.icon || "📘"}</Text>
-              <Text style={s.name} numberOfLines={2}>{item.name}</Text>
+              <Text style={[s.name, { color: theme.text }]} numberOfLines={2}>{item.name}</Text>
             </TouchableOpacity>
           )}
-          ListEmptyComponent={<Text style={s.empty}>No subjects yet.</Text>}
+          ListEmptyComponent={<Text style={[s.empty, { color: theme.textMuted }]}>No subjects yet.</Text>}
         />
       )}
     </SafeAreaView>
@@ -71,16 +65,11 @@ export default function StudyHomeScreen() {
 }
 
 const s = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: colors.background },
-  header: { fontSize: 22, fontWeight: "700", color: colors.primary, padding: spacing.lg, paddingBottom: 0 },
-  search: { margin: spacing.lg, borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, padding: spacing.md },
+  safe: { flex: 1 },
+  search: { margin: spacing.lg, borderWidth: 1, borderRadius: radius.md, padding: spacing.md },
   list: { paddingHorizontal: spacing.lg, paddingBottom: 100 },
-  card: {
-    flex: 1, backgroundColor: colors.card, borderRadius: radius.lg,
-    borderWidth: 1, borderColor: colors.border, padding: spacing.lg,
-    alignItems: "center", marginBottom: spacing.md,
-  },
+  card: { flex: 1, borderRadius: radius.lg, borderWidth: 1, padding: spacing.lg, alignItems: "center", marginBottom: spacing.md },
   icon: { fontSize: 32, marginBottom: spacing.sm },
-  name: { fontSize: 14, fontWeight: "600", color: colors.text, textAlign: "center" },
-  empty: { textAlign: "center", color: colors.textMuted, marginTop: 40 },
+  name: { fontSize: 14, fontWeight: "600", textAlign: "center" },
+  empty: { textAlign: "center", marginTop: 40 },
 });

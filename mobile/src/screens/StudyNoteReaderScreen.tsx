@@ -3,17 +3,19 @@ import {
   View, Text, ScrollView, StyleSheet, TouchableOpacity, ActivityIndicator, Alert,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { useRoute } from "@react-navigation/native";
+import { useRoute, useNavigation } from "@react-navigation/native";
 import {
-  fetchStudyNote, StudyNote, addBookmark, removeBookmark, fetchBookmarks,
-  markProgress,
+  fetchStudyNote, StudyNote, addBookmark, removeBookmark, fetchBookmarks, markProgress,
 } from "../api/studyApi";
 import { useTheme } from "../context/ThemeContext";
 import { radius, spacing } from "../theme";
 
 export default function StudyNoteReaderScreen() {
   const route: any = useRoute();
+  const navigation: any = useNavigation();
   const noteId: number = route.params?.noteId;
+  const nextNoteId: number | undefined = route.params?.nextNoteId;
+  const prevNoteId: number | undefined = route.params?.prevNoteId;
   const { theme } = useTheme();
   const [note, setNote] = useState<StudyNote | null>(null);
   const [loading, setLoading] = useState(true);
@@ -21,12 +23,12 @@ export default function StudyNoteReaderScreen() {
 
   useEffect(() => {
     (async () => {
+      setLoading(true);
       try {
         const [n, marks] = await Promise.all([fetchStudyNote(noteId), fetchBookmarks()]);
         setNote(n);
         const found = marks.find((m: any) => m.study_note === noteId);
         setBookmarkId(found?.id || null);
-        // Track progress when opened
         try { await markProgress(n.topic, true); } catch {}
       } catch (e: any) {
         Alert.alert("Error", e?.message || "Could not load note");
@@ -38,13 +40,8 @@ export default function StudyNoteReaderScreen() {
 
   const toggleBookmark = async () => {
     try {
-      if (bookmarkId) {
-        await removeBookmark(bookmarkId);
-        setBookmarkId(null);
-      } else {
-        const b = await addBookmark(noteId);
-        setBookmarkId(b.id);
-      }
+      if (bookmarkId) { await removeBookmark(bookmarkId); setBookmarkId(null); }
+      else { const b = await addBookmark(noteId); setBookmarkId(b.id); }
     } catch (e: any) {
       Alert.alert("Bookmark error", e?.message || "Try again");
     }
@@ -66,7 +63,7 @@ export default function StudyNoteReaderScreen() {
   }
 
   return (
-    <SafeAreaView style={[s.safe, { backgroundColor: theme.background }]} edges={["top"]}>
+    <SafeAreaView style={[s.safe, { backgroundColor: theme.background }]} edges={["bottom"]}>
       <ScrollView contentContainerStyle={s.container}>
         <View style={s.titleRow}>
           <Text style={[s.title, { color: theme.text }]}>{note.title}</Text>
@@ -75,29 +72,11 @@ export default function StudyNoteReaderScreen() {
           </TouchableOpacity>
         </View>
 
-        {note.introduction ? (
-          <>
-            <Text style={[s.section, { color: theme.primary }]}>Introduction</Text>
-            <Text style={[s.body, { color: theme.text }]}>{note.introduction}</Text>
-          </>
-        ) : null}
-
-        {note.objectives ? (
-          <>
-            <Text style={[s.section, { color: theme.primary }]}>Learning Objectives</Text>
-            <Text style={[s.body, { color: theme.text }]}>{note.objectives}</Text>
-          </>
-        ) : null}
-
+        {note.introduction ? (<><Text style={[s.section, { color: theme.primary }]}>Introduction</Text><Text style={[s.body, { color: theme.text }]}>{note.introduction}</Text></>) : null}
+        {note.objectives ? (<><Text style={[s.section, { color: theme.primary }]}>Learning Objectives</Text><Text style={[s.body, { color: theme.text }]}>{note.objectives}</Text></>) : null}
         <Text style={[s.section, { color: theme.primary }]}>Notes</Text>
         <Text style={[s.body, { color: theme.text }]}>{note.content}</Text>
-
-        {note.summary ? (
-          <>
-            <Text style={[s.section, { color: theme.primary }]}>Summary</Text>
-            <Text style={[s.body, { color: theme.text }]}>{note.summary}</Text>
-          </>
-        ) : null}
+        {note.summary ? (<><Text style={[s.section, { color: theme.primary }]}>Summary</Text><Text style={[s.body, { color: theme.text }]}>{note.summary}</Text></>) : null}
 
         {note.questions?.length ? (
           <>
@@ -110,6 +89,23 @@ export default function StudyNoteReaderScreen() {
             ))}
           </>
         ) : null}
+
+        <View style={s.navRow}>
+          <TouchableOpacity
+            style={[s.navBtn, { backgroundColor: theme.surface, borderColor: theme.border }, !prevNoteId && { opacity: 0.4 }]}
+            disabled={!prevNoteId}
+            onPress={() => prevNoteId && navigation.replace("StudyNoteReader", { noteId: prevNoteId })}
+          >
+            <Text style={[s.navText, { color: theme.primary }]}>‹ Previous</Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={[s.navBtn, { backgroundColor: theme.primary, borderColor: theme.primary }, !nextNoteId && { opacity: 0.4 }]}
+            disabled={!nextNoteId}
+            onPress={() => nextNoteId && navigation.replace("StudyNoteReader", { noteId: nextNoteId })}
+          >
+            <Text style={[s.navText, { color: "#fff" }]}>Next ›</Text>
+          </TouchableOpacity>
+        </View>
       </ScrollView>
     </SafeAreaView>
   );
@@ -127,4 +123,7 @@ const s = StyleSheet.create({
   qText: { fontWeight: "600" },
   aText: { marginTop: spacing.xs },
   empty: { textAlign: "center", marginTop: 40 },
+  navRow: { flexDirection: "row", justifyContent: "space-between", marginTop: spacing.xl, gap: spacing.md },
+  navBtn: { flex: 1, padding: spacing.md, borderRadius: radius.md, borderWidth: 1, alignItems: "center" },
+  navText: { fontWeight: "700" },
 });

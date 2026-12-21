@@ -1,18 +1,17 @@
 import React, { useState, useCallback } from "react";
-import {
-  View, Text, TextInput, FlatList, StyleSheet, TouchableOpacity,
-  RefreshControl, ActivityIndicator, Alert,
-} from "react-native";
+import { View, Text, TextInput, FlatList, StyleSheet, TouchableOpacity, RefreshControl, ActivityIndicator, Alert } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useNavigation, useFocusEffect } from "@react-navigation/native";
 import { fetchNotes, toggleTrash, Note } from "../api/notesApi";
 import NoteCard from "../components/NoteCard";
-import { colors, radius, spacing } from "../theme";
+import { useTheme } from "../context/ThemeContext";
+import { radius, spacing } from "../theme";
 
-export default function AllNotesScreen({ route }: any) {
+export default function AllNotesScreen() {
   const navigation: any = useNavigation();
+  const { theme } = useTheme();
   const [notes, setNotes] = useState<Note[]>([]);
-  const [search, setSearch] = useState(route?.params?.q || "");
+  const [search, setSearch] = useState("");
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
 
@@ -20,10 +19,9 @@ export default function AllNotesScreen({ route }: any) {
     try {
       const params: any = {};
       if (q) params.q = q;
-      const data = await fetchNotes(params);
-      setNotes(data);
+      setNotes(await fetchNotes(params));
     } catch (e: any) {
-      Alert.alert("Error loading notes", e?.message || "Try again");
+      Alert.alert("Error", e?.message || "Try again");
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -32,39 +30,43 @@ export default function AllNotesScreen({ route }: any) {
 
   useFocusEffect(useCallback(() => { load(search); }, [load, search]));
 
-  const onRefresh = () => { setRefreshing(true); load(search); };
-
   const onTrash = (note: Note) => {
     Alert.alert("Move to Trash", `Move "${note.title || "Untitled"}" to trash?`, [
       { text: "Cancel", style: "cancel" },
-      { text: "Trash", style: "destructive", onPress: async () => {
-        try { await toggleTrash(note.id); load(search); } catch { Alert.alert("Error", "Could not move"); }
-      }},
+      { text: "Trash", style: "destructive", onPress: async () => { try { await toggleTrash(note.id); load(search); } catch { Alert.alert("Error", "Could not move"); } } },
     ]);
   };
 
   return (
-    <SafeAreaView style={s.safe} edges={["top"]}>
+    <SafeAreaView style={[s.safe, { backgroundColor: theme.background }]} edges={["bottom"]}>
       <View style={s.topBar}>
-        <TextInput style={s.search} placeholder="Search notes..." value={search} onChangeText={setSearch} onSubmitEditing={() => load(search)} returnKeyType="search" />
+        <TextInput
+          style={[s.search, { borderColor: theme.border, color: theme.text, backgroundColor: theme.surface }]}
+          placeholder="Search notes..."
+          placeholderTextColor={theme.textMuted}
+          value={search}
+          onChangeText={setSearch}
+          onSubmitEditing={() => load(search)}
+          returnKeyType="search"
+        />
       </View>
       {loading ? (
-        <ActivityIndicator style={{ marginTop: 40 }} color={colors.primary} />
+        <ActivityIndicator style={{ marginTop: 40 }} color={theme.primary} />
       ) : (
         <FlatList
           data={notes}
           keyExtractor={(item) => String(item.id)}
           contentContainerStyle={s.list}
-          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
+          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); load(search); }} colors={[theme.primary]} />}
           renderItem={({ item }) => (
             <TouchableOpacity onLongPress={() => onTrash(item)}>
               <NoteCard note={item} onPress={() => navigation.navigate("NoteEditor", { note: item })} />
             </TouchableOpacity>
           )}
-          ListEmptyComponent={<Text style={s.empty}>No notes found.</Text>}
+          ListEmptyComponent={<Text style={[s.empty, { color: theme.textMuted }]}>No notes found.</Text>}
         />
       )}
-      <TouchableOpacity style={s.fab} onPress={() => navigation.navigate("NoteEditor")}>
+      <TouchableOpacity style={[s.fab, { backgroundColor: theme.primary }]} onPress={() => navigation.navigate("NoteEditor")}>
         <Text style={s.fabText}>＋</Text>
       </TouchableOpacity>
     </SafeAreaView>
@@ -72,11 +74,11 @@ export default function AllNotesScreen({ route }: any) {
 }
 
 const s = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: colors.background },
+  safe: { flex: 1 },
   topBar: { padding: spacing.lg },
-  search: { borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, padding: spacing.md },
+  search: { borderWidth: 1, borderRadius: radius.md, padding: spacing.md },
   list: { paddingHorizontal: spacing.lg, paddingBottom: 100 },
-  empty: { textAlign: "center", color: colors.textMuted, marginTop: 40 },
-  fab: { position: "absolute", right: spacing.lg, bottom: spacing.xl, width: 56, height: 56, borderRadius: 28, backgroundColor: colors.primary, alignItems: "center", justifyContent: "center", elevation: 4 },
+  empty: { textAlign: "center", marginTop: 40 },
+  fab: { position: "absolute", right: spacing.lg, bottom: spacing.xl, width: 56, height: 56, borderRadius: 28, alignItems: "center", justifyContent: "center", elevation: 4 },
   fabText: { color: "#fff", fontSize: 28, fontWeight: "700", lineHeight: 32 },
 });
