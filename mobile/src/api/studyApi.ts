@@ -45,3 +45,6 @@ export const fetchProgress = () =>
 
 export const globalSearch = (q: string) =>
   api.get("/search/", { params: { q } }).then((r) => r.data);
+
+export const fetchTopics = (params: { subject?: number; parent?: number | "null"; q?: string }) =>
+  api.get<Topic[]>("/topics/", { params }).then((r) => r.data);

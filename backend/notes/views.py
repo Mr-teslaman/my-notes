@@ -9,6 +9,7 @@ from rest_framework.parsers import MultiPartParser, FormParser
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
+from rest_framework.parsers import JSONParser, MultiPartParser, FormParser
 
 from .models import (
     Note, Category, EducationLevel, Subject, Topic, StudyNote,
@@ -70,7 +71,7 @@ class MeView(APIView):
 
 class ProfileView(APIView):
     permission_classes = [IsAuthenticated]
-    parser_classes = [MultiPartParser, FormParser]
+    parser_classes = [MultiPartParser, FormParser, JSONParser]
 
     def get(self, request):
         profile, _ = StudentProfile.objects.get_or_create(user=request.user)
@@ -206,11 +207,20 @@ class TopicViewSet(viewsets.ReadOnlyModelViewSet):
     serializer_class = TopicSerializer
     permission_classes = [IsAuthenticated]
     queryset = Topic.objects.all()
+
     def get_queryset(self):
         qs = super().get_queryset()
         subject_id = self.request.query_params.get("subject")
+        parent = self.request.query_params.get("parent")
+        q = self.request.query_params.get("q")
         if subject_id:
             qs = qs.filter(subject_id=subject_id)
+        if parent == "null":
+            qs = qs.filter(parent__isnull=True)
+        elif parent:
+            qs = qs.filter(parent_id=parent)
+        if q:
+            qs = qs.filter(title__icontains=q)
         return qs
 
 

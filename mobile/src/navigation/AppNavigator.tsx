@@ -7,6 +7,8 @@ import { View, Text, TouchableOpacity, StyleSheet } from "react-native";
 import { useAuth } from "../context/AuthContext";
 import { useTheme } from "../context/ThemeContext";
 
+
+import TopicSubtopicsScreen from "../screens/TopicSubtopicsScreen";
 import LoginScreen from "../screens/LoginScreen";
 import RegisterScreen from "../screens/RegisterScreen";
 import HomeScreen from "../screens/HomeScreen";
@@ -60,6 +62,7 @@ function StudyStackNavigator() {
       <StudyStack.Screen name="SubjectTopics" component={SubjectTopicsScreen} options={{ title: "Topics" }} />
       <StudyStack.Screen name="TopicNotes" component={TopicNotesScreen} options={{ title: "Notes" }} />
       <StudyStack.Screen name="StudyNoteReader" component={StudyNoteReaderScreen} options={{ title: "Read" }} />
+      <StudyStack.Screen name="TopicSubtopics" component={TopicSubtopicsScreen} options={{ title: "Topics" }} />
     </StudyStack.Navigator>
   );
 }
