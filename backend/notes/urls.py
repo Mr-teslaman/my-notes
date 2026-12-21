@@ -2,7 +2,8 @@ from django.urls import path, include
 from rest_framework.routers import DefaultRouter
 from .views import (
     HealthCheckView, RegisterView, LoginView, LogoutView, MeView,
-    notes_stats, NoteViewSet, CategoryViewSet,
+    ProfileView, notes_stats, global_search,
+    NoteViewSet, CategoryViewSet,
     EducationLevelViewSet, SubjectViewSet, TopicViewSet, StudyNoteViewSet,
     BookmarkViewSet, ReadingProgressViewSet,
 )
@@ -23,6 +24,8 @@ urlpatterns = [
     path("auth/login/", LoginView.as_view()),
     path("auth/logout/", LogoutView.as_view()),
     path("auth/me/", MeView.as_view()),
+    path("profile/", ProfileView.as_view()),
     path("notes/stats/", notes_stats),
+    path("search/", global_search),
     path("", include(router.urls)),
 ]

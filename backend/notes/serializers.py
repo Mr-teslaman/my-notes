@@ -3,29 +3,55 @@ from rest_framework import serializers
 
 from .models import (
     Category, Note, EducationLevel, Subject, Topic, StudyNote,
-    RevisionQuestion, Bookmark, ReadingProgress,
+    RevisionQuestion, Bookmark, ReadingProgress, StudentProfile,
 )
+
+
+class StudentProfileSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = StudentProfile
+        fields = (
+            "id", "school", "form", "gender", "guardian_phone",
+            "profile_picture", "completed",
+        )
 
 
 class RegisterSerializer(serializers.ModelSerializer):
     password = serializers.CharField(write_only=True, min_length=6)
+    school = serializers.CharField(write_only=True, required=False, allow_blank=True)
+    form = serializers.CharField(write_only=True, required=False, allow_blank=True)
+    gender = serializers.CharField(write_only=True, required=False, allow_blank=True)
+    guardian_phone = serializers.CharField(write_only=True, required=False, allow_blank=True)
 
     class Meta:
         model = User
-        fields = ("id", "username", "email", "password")
+        fields = (
+            "id", "username", "email", "password",
+            "school", "form", "gender", "guardian_phone",
+        )
 
     def create(self, validated_data):
-        return User.objects.create_user(
+        profile_data = {
+            "school": validated_data.pop("school", ""),
+            "form": validated_data.pop("form", ""),
+            "gender": validated_data.pop("gender", ""),
+            "guardian_phone": validated_data.pop("guardian_phone", ""),
+        }
+        user = User.objects.create_user(
             username=validated_data["username"],
             email=validated_data.get("email", ""),
             password=validated_data["password"],
         )
+        StudentProfile.objects.create(user=user, **profile_data)
+        return user
 
 
 class UserSerializer(serializers.ModelSerializer):
+    student_profile = StudentProfileSerializer(read_only=True)
+
     class Meta:
         model = User
-        fields = ("id", "username", "email")
+        fields = ("id", "username", "email", "student_profile")
 
 
 class CategorySerializer(serializers.ModelSerializer):

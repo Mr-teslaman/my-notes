@@ -42,3 +42,6 @@ export const markProgress = (topic: number, completed = true) =>
 
 export const fetchProgress = () =>
   api.get("/progress/").then((r) => r.data);
+
+export const globalSearch = (q: string) =>
+  api.get("/search/", { params: { q } }).then((r) => r.data);

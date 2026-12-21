@@ -102,3 +102,7 @@ REST_FRAMEWORK = {
 
 # CORS (dev). For production, set explicit origins.
 CORS_ALLOW_ALL_ORIGINS = True
+
+
+MEDIA_URL = "/media/"
+MEDIA_ROOT = BASE_DIR / "media"

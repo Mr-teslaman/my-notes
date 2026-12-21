@@ -5,31 +5,31 @@ from django.db.models import Q
 from rest_framework import status, viewsets
 from rest_framework.authtoken.models import Token
 from rest_framework.decorators import api_view, permission_classes, action
+from rest_framework.parsers import MultiPartParser, FormParser
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from .models import (
     Note, Category, EducationLevel, Subject, Topic, StudyNote,
-    Bookmark, ReadingProgress,
+    Bookmark, ReadingProgress, StudentProfile,
 )
 from .serializers import (
     RegisterSerializer, UserSerializer, NoteSerializer, CategorySerializer,
     EducationLevelSerializer, SubjectSerializer, TopicSerializer,
     StudyNoteSerializer, BookmarkSerializer, ReadingProgressSerializer,
+    StudentProfileSerializer,
 )
 
 
 class HealthCheckView(APIView):
     permission_classes = [AllowAny]
-
     def get(self, request):
         return Response({"status": "ok", "service": "my-notes-api"})
 
 
 class RegisterView(APIView):
     permission_classes = [AllowAny]
-
     def post(self, request):
         serializer = RegisterSerializer(data=request.data)
         if serializer.is_valid():
@@ -44,24 +44,19 @@ class RegisterView(APIView):
 
 class LoginView(APIView):
     permission_classes = [AllowAny]
-
     def post(self, request):
         user = authenticate(
             username=request.data.get("username"),
             password=request.data.get("password"),
         )
         if not user:
-            return Response(
-                {"detail": "Invalid credentials"},
-                status=status.HTTP_401_UNAUTHORIZED,
-            )
+            return Response({"detail": "Invalid credentials"}, status=status.HTTP_401_UNAUTHORIZED)
         token, _ = Token.objects.get_or_create(user=user)
         return Response({"token": token.key, "user": UserSerializer(user).data})
 
 
 class LogoutView(APIView):
     permission_classes = [IsAuthenticated]
-
     def post(self, request):
         request.user.auth_token.delete()
         return Response({"detail": "Logged out"})
@@ -69,9 +64,29 @@ class LogoutView(APIView):
 
 class MeView(APIView):
     permission_classes = [IsAuthenticated]
-
     def get(self, request):
         return Response(UserSerializer(request.user).data)
+
+
+class ProfileView(APIView):
+    permission_classes = [IsAuthenticated]
+    parser_classes = [MultiPartParser, FormParser]
+
+    def get(self, request):
+        profile, _ = StudentProfile.objects.get_or_create(user=request.user)
+        return Response(StudentProfileSerializer(profile).data)
+
+    def put(self, request):
+        profile, _ = StudentProfile.objects.get_or_create(user=request.user)
+        serializer = StudentProfileSerializer(profile, data=request.data, partial=True)
+        if serializer.is_valid():
+            serializer.save()
+            profile.refresh_from_db()
+            if all([profile.school, profile.form, profile.guardian_phone]):
+                profile.completed = True
+                profile.save()
+            return Response(serializer.data)
+        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
 
 @api_view(["GET"])
@@ -83,6 +98,31 @@ def notes_stats(request):
         "pinned": qs.filter(is_pinned=True).count(),
         "favourites": qs.filter(is_favourite=True).count(),
         "archived": qs.filter(is_archived=True).count(),
+    })
+
+
+@api_view(["GET"])
+@permission_classes([IsAuthenticated])
+def global_search(request):
+    q = request.query_params.get("q", "").strip()
+    if not q:
+        return Response({"subjects": [], "topics": [], "notes": []})
+    subjects = Subject.objects.filter(name__icontains=q)[:10]
+    topics = Topic.objects.filter(title__icontains=q).select_related("subject")[:10]
+    notes = StudyNote.objects.filter(
+        Q(title__icontains=q) | Q(content__icontains=q) | Q(introduction__icontains=q)
+    ).select_related("topic", "topic__subject")[:10]
+    return Response({
+        "subjects": [{"id": s.id, "name": s.name, "icon": s.icon} for s in subjects],
+        "topics": [{"id": t.id, "title": t.title, "subject": t.subject.name, "subject_id": t.subject_id} for t in topics],
+        "notes": [
+            {
+                "id": n.id, "title": n.title,
+                "topic_id": n.topic_id, "topic": n.topic.title,
+                "subject": n.topic.subject.name, "subject_id": n.topic.subject_id,
+            }
+            for n in notes
+        ],
     })
 
 
@@ -144,10 +184,8 @@ class NoteViewSet(viewsets.ModelViewSet):
 class CategoryViewSet(viewsets.ModelViewSet):
     serializer_class = CategorySerializer
     permission_classes = [IsAuthenticated]
-
     def get_queryset(self):
         return Category.objects.filter(user=self.request.user)
-
     def perform_create(self, serializer):
         serializer.save(user=self.request.user)
 
@@ -168,7 +206,6 @@ class TopicViewSet(viewsets.ReadOnlyModelViewSet):
     serializer_class = TopicSerializer
     permission_classes = [IsAuthenticated]
     queryset = Topic.objects.all()
-
     def get_queryset(self):
         qs = super().get_queryset()
         subject_id = self.request.query_params.get("subject")
@@ -181,7 +218,6 @@ class StudyNoteViewSet(viewsets.ReadOnlyModelViewSet):
     serializer_class = StudyNoteSerializer
     permission_classes = [IsAuthenticated]
     queryset = StudyNote.objects.filter(is_published=True).select_related("topic")
-
     def get_queryset(self):
         qs = super().get_queryset()
         topic_id = self.request.query_params.get("topic")
@@ -196,10 +232,8 @@ class StudyNoteViewSet(viewsets.ReadOnlyModelViewSet):
 class BookmarkViewSet(viewsets.ModelViewSet):
     serializer_class = BookmarkSerializer
     permission_classes = [IsAuthenticated]
-
     def get_queryset(self):
         return Bookmark.objects.filter(user=self.request.user)
-
     def perform_create(self, serializer):
         serializer.save(user=self.request.user)
 
@@ -207,9 +241,7 @@ class BookmarkViewSet(viewsets.ModelViewSet):
 class ReadingProgressViewSet(viewsets.ModelViewSet):
     serializer_class = ReadingProgressSerializer
     permission_classes = [IsAuthenticated]
-
     def get_queryset(self):
         return ReadingProgress.objects.filter(user=self.request.user)
-
     def perform_create(self, serializer):
         serializer.save(user=self.request.user)

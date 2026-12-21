@@ -1,7 +1,7 @@
 from django.contrib import admin
 from .models import (
     Category, Note, EducationLevel, Subject, Topic, StudyNote,
-    RevisionQuestion, Bookmark, ReadingProgress,
+    RevisionQuestion, Bookmark, ReadingProgress, StudentProfile,
 )
 
 admin.site.register(Category)
@@ -13,3 +13,4 @@ admin.site.register(StudyNote)
 admin.site.register(RevisionQuestion)
 admin.site.register(Bookmark)
 admin.site.register(ReadingProgress)
+admin.site.register(StudentProfile)

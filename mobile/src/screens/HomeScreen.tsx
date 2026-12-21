@@ -67,7 +67,9 @@ export default function HomeScreen() {
           placeholderTextColor={theme.textMuted}
           value={search}
           onChangeText={setSearch}
-          onSubmitEditing={() => navigation.navigate("NotesTab", { screen: "AllNotes", params: { q: search } })}
+          onSubmitEditing={() =>
+  navigation.navigate("NotesTab", { screen: "GlobalSearch", params: { q: search } })
+}
         />
 
         <View style={s.statsRow}>

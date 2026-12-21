@@ -121,3 +121,18 @@ class ReadingProgress(models.Model):
 
     class Meta:
         unique_together = ("user", "topic")
+
+
+class StudentProfile(models.Model):
+    GENDER_CHOICES = [("M", "Male"), ("F", "Female"), ("O", "Other")]
+
+    user = models.OneToOneField(User, on_delete=models.CASCADE, related_name="student_profile")
+    school = models.CharField(max_length=200, blank=True, default="")
+    form = models.CharField(max_length=20, blank=True, default="")
+    gender = models.CharField(max_length=1, choices=GENDER_CHOICES, blank=True, default="")
+    guardian_phone = models.CharField(max_length=20, blank=True, default="")
+    profile_picture = models.ImageField(upload_to="profile_pics/", blank=True, null=True)
+    completed = models.BooleanField(default=False)
+
+    def __str__(self):
+        return f"{self.user.username} profile"
