@@ -136,3 +136,15 @@ class StudentProfile(models.Model):
 
     def __str__(self):
         return f"{self.user.username} profile"
+
+
+class StudyAttachment(models.Model):
+    study_note = models.ForeignKey(
+        StudyNote, on_delete=models.CASCADE, related_name="attachments"
+    )
+    title = models.CharField(max_length=200)
+    file = models.FileField(upload_to="study_files/")
+    uploaded_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return f"{self.title} ({self.study_note.title})"

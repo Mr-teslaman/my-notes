@@ -4,6 +4,7 @@ from rest_framework import serializers
 from .models import (
     Category, Note, EducationLevel, Subject, Topic, StudyNote,
     RevisionQuestion, Bookmark, ReadingProgress, StudentProfile,
+    StudyAttachment,
 )
 
 
@@ -100,15 +101,30 @@ class RevisionQuestionSerializer(serializers.ModelSerializer):
         fields = ("id", "question", "answer", "order")
 
 
+class StudyAttachmentSerializer(serializers.ModelSerializer):
+    file_url = serializers.SerializerMethodField()
+
+    class Meta:
+        model = StudyAttachment
+        fields = ("id", "title", "file", "file_url", "uploaded_at")
+
+    def get_file_url(self, obj):
+        request = self.context.get("request")
+        if request and obj.file:
+            return request.build_absolute_uri(obj.file.url)
+        return obj.file.url if obj.file else None
+
+
 class StudyNoteSerializer(serializers.ModelSerializer):
     questions = RevisionQuestionSerializer(many=True, read_only=True)
+    attachments = StudyAttachmentSerializer(many=True, read_only=True)
 
     class Meta:
         model = StudyNote
         fields = (
             "id", "topic", "title", "introduction", "objectives",
             "content", "summary", "is_published", "questions",
-            "created_at", "updated_at",
+            "attachments", "created_at", "updated_at",
         )
 
 

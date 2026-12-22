@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import {
-  View, Text, ScrollView, StyleSheet, TouchableOpacity, ActivityIndicator, Alert,
+  View, Text, ScrollView, StyleSheet, TouchableOpacity, ActivityIndicator,
+  Alert, Linking,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRoute, useNavigation } from "@react-navigation/native";
@@ -47,6 +48,16 @@ export default function StudyNoteReaderScreen() {
     }
   };
 
+  const openAttachment = async (url: string) => {
+    try {
+      const supported = await Linking.canOpenURL(url);
+      if (supported) await Linking.openURL(url);
+      else Alert.alert("Cannot open", url);
+    } catch {
+      Alert.alert("Error", "Could not open file");
+    }
+  };
+
   if (loading) {
     return (
       <SafeAreaView style={[s.safe, { backgroundColor: theme.background }]}>
@@ -90,6 +101,22 @@ export default function StudyNoteReaderScreen() {
           </>
         ) : null}
 
+        {note.attachments?.length ? (
+          <>
+            <Text style={[s.section, { color: theme.primary }]}>Downloads / Attachments</Text>
+            {note.attachments.map((a) => (
+              <TouchableOpacity
+                key={a.id}
+                style={[s.attCard, { backgroundColor: theme.surface, borderColor: theme.border }]}
+                onPress={() => openAttachment(a.file_url)}
+              >
+                <Text style={[s.attTitle, { color: theme.text }]}>📄 {a.title}</Text>
+                <Text style={{ color: theme.primary, fontSize: 12 }}>Tap to open / download</Text>
+              </TouchableOpacity>
+            ))}
+          </>
+        ) : null}
+
         <View style={s.navRow}>
           <TouchableOpacity
             style={[s.navBtn, { backgroundColor: theme.surface, borderColor: theme.border }, !prevNoteId && { opacity: 0.4 }]}
@@ -122,6 +149,8 @@ const s = StyleSheet.create({
   qCard: { borderRadius: radius.md, padding: spacing.md, marginBottom: spacing.sm, borderWidth: 1 },
   qText: { fontWeight: "600" },
   aText: { marginTop: spacing.xs },
+  attCard: { borderRadius: radius.md, padding: spacing.md, marginBottom: spacing.sm, borderWidth: 1 },
+  attTitle: { fontWeight: "600" },
   empty: { textAlign: "center", marginTop: 40 },
   navRow: { flexDirection: "row", justifyContent: "space-between", marginTop: spacing.xl, gap: spacing.md },
   navBtn: { flex: 1, padding: spacing.md, borderRadius: radius.md, borderWidth: 1, alignItems: "center" },

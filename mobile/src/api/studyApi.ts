@@ -9,10 +9,14 @@ export type Topic = {
   id: number; subject: number; parent: number | null; title: string; order: number;
 };
 export type RevisionQuestion = { id: number; question: string; answer: string; order: number };
+export type StudyAttachment = {
+  id: number; title: string; file: string; file_url: string; uploaded_at: string;
+};
 export type StudyNote = {
   id: number; topic: number; title: string;
   introduction: string; objectives: string; content: string; summary: string;
   is_published: boolean; questions: RevisionQuestion[];
+  attachments: StudyAttachment[];
   created_at: string; updated_at: string;
 };
 
