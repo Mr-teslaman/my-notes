@@ -19,8 +19,8 @@ export type StudyNote = {
 export const fetchSubjects = () =>
   api.get<Subject[]>("/subjects/").then((r) => r.data);
 
-export const fetchTopics = (subjectId: number) =>
-  api.get<Topic[]>("/topics/", { params: { subject: subjectId } }).then((r) => r.data);
+export const fetchTopics = (params: { subject?: number; parent?: number | "null"; q?: string }) =>
+  api.get<Topic[]>("/topics/", { params }).then((r) => r.data);
 
 export const fetchStudyNotes = (params?: Record<string, any>) =>
   api.get<StudyNote[]>("/study-notes/", { params }).then((r) => r.data);
@@ -45,6 +45,3 @@ export const fetchProgress = () =>
 
 export const globalSearch = (q: string) =>
   api.get("/search/", { params: { q } }).then((r) => r.data);
-
-export const fetchTopics = (params: { subject?: number; parent?: number | "null"; q?: string }) =>
-  api.get<Topic[]>("/topics/", { params }).then((r) => r.data);
